@@ -263,6 +263,7 @@ function settingsBlock(st, editable, n){
   const k = spiesFor(n);
   const spyRoles = (st.cmd?1:0)+(st.fcmd?1:0)+(st.deep?1:0)+(st.blind?1:0);
   return `
+  ${recBlock(st, n, editable)}
   <div>
     <span class="lbl">الثيم</span>
     <div class="seg"><button class="${!av?"on":""}" data-theme="res" ${dis}>المقاومة</button><button class="${av?"on":""}" data-theme="avalon" ${dis}>أفالون</button></div>
@@ -286,6 +287,34 @@ function settingsBlock(st, editable, n){
     ${t("plot", "بطاقات المؤامرة", "القائد يوزّع بطاقات قوى كل جولة (Plot Thickens).")}
   </div>
   ${spyRoles > k ? `<div class="err">الأدوار الخاصة للأشرار (${spyRoles}) أكثر من عددهم (${k}) — شيل بعضها.</div>` : ""}`;
+}
+/* recommended setup per player count */
+function recommend(n){
+  const base = {cmd:true, bg:true, fcmd:true, deep:false, blind:false, lady:false, plot:false};
+  const R = {
+    5:{set:base, why:["فيه جاسوسين بس: واحد القاتل، والثاني الزعيم المزيّف.","الحارس والزعيم المزيّف يخلّون الزعيم يقدر يلمّح بدون ما ينكشف بسرعة.","بدون المحقق: مع ٥ لاعبين يكشف ولاء ربع الطاولة، ويصير الكشف سهل.","بدون بطاقات المؤامرة: الجولات قصيرة ومركّزة."]},
+    6:{set:base, why:["٤ مقاومين ضد جاسوسين — المقاومة مرتاحة شوي.","الزعيم المزيّف يرجّح كفة الجواسيس لأنه يضيّع الحارس.","المحقق والمؤامرة يعطون المقاومة معلومات زيادة، فالأفضل بدونهم."]},
+    7:{set:Object.assign({}, base, {deep:true, lady:true}), why:["٣ جواسيس: القاتل والزعيم المزيّف والعميل المتخفّي.","العميل المتخفّي يخلّي الزعيم ما يعرف كل الجواسيس، فيصير حذر أكثر.","المحقق يبدأ يفيد من ٧ لاعبين: يكسر الجمود ويخلّق نقاش واتهامات.","المهمة الرابعة تحتاج فشلين، وهذا يصعّبها على الجواسيس."]},
+    8:{set:Object.assign({}, base, {deep:true, lady:true}), why:["٥ مقاومين ضد ٣ — المقاومة أقوى بالعدد.","العميل المتخفّي والزعيم المزيّف يعوّضون الجواسيس.","المحقق يعطي نقاش أكثر مع العدد الكبير."]},
+    9:{set:Object.assign({}, base, {deep:true, lady:true}), why:["٦ مقاومين ضد ٣ — أكبر فرق لصالح المقاومة.","لا تشغّل الجاسوس الأعمى: يضعف الجواسيس، وهم أصلاً قلة.","العميل المتخفّي والزعيم المزيّف ضروريين عشان التوازن."]},
+    10:{set:Object.assign({}, base, {deep:true, blind:true, lady:true}), why:["٤ جواسيس: كل الأدوار الخاصة تدخل.","الجاسوس الأعمى يناسب هنا: الجواسيس كثار، وعزله يعدل الكفة ويضيف فوضى.","المحقق ضروري عشان المقاومة تلقى خيط وسط ١٠ لاعبين."]}
+  }[n];
+  return R;
+}
+function recBlock(st, n, editable){
+  const rec = recommend(n); if (!rec) return "";
+  const L = RN[st.theme==="avalon"?"avalon":"res"];
+  const names = [];
+  if (rec.set.cmd) names.push(L.cmd, L.asn); if (rec.set.bg) names.push(L.bg); if (rec.set.fcmd) names.push(L.fcmd);
+  if (rec.set.deep) names.push(L.deep); if (rec.set.blind) names.push(L.blind);
+  if (rec.set.lady) names.push(st.theme==="avalon"?"سيدة البحيرة":"بطاقة المحقق");
+  const same = Object.keys(rec.set).every(k => !!st[k] === rec.set[k]);
+  return `<div style="background:var(--gold-l);border-radius:12px;padding:12px;margin-top:4px">
+    <b style="color:var(--gold)">المقترح لـ ${n} لاعبين</b>
+    <div class="small" style="margin-top:4px">${names.join("، ")}</div>
+    <ul class="small" style="margin:6px 0 0;padding-inline-start:18px;color:#D8CFB8">${rec.why.map(w=>`<li>${w}</li>`).join("")}</ul>
+    ${editable ? (same ? `<div class="note" style="color:var(--gold)">✓ الإعدادات الحالية هي المقترحة</div>` : `<button class="small" style="margin-top:8px;background:var(--gold);color:#1B1300" data-act="rec" data-n="${n}">طبّق المقترح</button>`) : ""}
+  </div>`;
 }
 function TN2(av, side){ return av ? (side==="spy"?"الأشرار":"الطيّبين") : (side==="spy"?"الجواسيس":"المقاومة"); }
 
@@ -516,6 +545,13 @@ function rulesView(){
     <h3>بطاقات المؤامرة</h3><p>كل جولة القائد يسحب بطاقة (٥–٦ لاعبين) أو ٢ (٧–٨) أو ٣ (٩–١٠) ويعطيها لغيره:</p><ul>
       ${Object.keys(PLOT).map(k => `<li><b>${PLOT[k]}</b>: ${PLOT_DESC[k]}${["strong","noconf","eye","spot"].includes(k)?" (يحتفظ فيها لين يستخدمها — والكل يشوفها)":" (فورية)"}</li>`).join("")}
     </ul>
+    <h3>الإعداد المقترح حسب العدد</h3>
+    <p>كل ما زاد العدد زادت المقاومة أكثر من الجواسيس، فنضيف أدوار تقوّي الجواسيس. وفي الإعدادات زر «طبّق المقترح» يحطها لك بضغطة.</p>
+    <ul>${[5,6,7,8,9,10].map(n => { const rc = recommend(n), Lr = RN[av?"avalon":"res"]; const x = [];
+      if (rc.set.bg) x.push(Lr.bg); if (rc.set.fcmd) x.push(Lr.fcmd); if (rc.set.deep) x.push(Lr.deep); if (rc.set.blind) x.push(Lr.blind); if (rc.set.lady) x.push(av?"سيدة البحيرة":"المحقق");
+      return `<li><b>${n} لاعبين</b> (${spiesFor(n)} ${av?"أشرار":"جواسيس"}): ${Lr.cmd} و${Lr.asn}، و${x.join("، ")}. <span class="muted">${rc.why[0]}</span></li>`; }).join("")}</ul>
+    <p><b>بطاقات المؤامرة:</b> ما أنصح فيها لأول مرة. جرّبوها بعد ما تتعودون على اللعبة، وخصوصاً مع ٧ لاعبين أو أكثر، لأنها تزيد الفوضى والنقاش.</p>
+    <p><b>البوتات:</b> «متوسط» لأول مرة، و«ذكي» لما تبون تحدي.</p>
     <h3>نصايح</h3><ul><li>ركّز على مين وافق على الفرق اللي فشلت.</li><li>اكشف دورك على الشاشة بس لما محد يشوف جوالك.</li></ul>
   </div>`;
 }
@@ -555,6 +591,12 @@ document.addEventListener("click", async e => {
   const a = b.dataset.act; ui.err = "";
   const res = r => { if (r && !r.ok){ ui.err = r.err || "صار خطأ"; render(); } };
   switch(a){
+    case "rec": {
+      const rec = recommend(+b.dataset.n); if (!rec) break;
+      if (ui.screen === "home" || !S){ Object.assign(ui.soloSettings, rec.set); store.set("rs.solo", ui.soloSettings); render(); }
+      else if (isHost()) res(await api("settings", {settings: rec.set}));
+      break;
+    }
     case "tot": ui.total = Math.max(5, Math.min(10, ui.total + (+b.dataset.d))); render(); break;
     case "rules": ui.rules = !ui.rules; render(); window.scrollTo(0,0); break;
     case "role": ui.showRole = !ui.showRole; render(); break;
