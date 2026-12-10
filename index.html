@@ -86,6 +86,12 @@ input,select{font:inherit;color:var(--ink);background:var(--card2);border:1.5px 
 .chip .k{font-size:11px;opacity:.8;margin-inline-start:4px}
 .big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .big2 button{min-height:64px;font-size:19px}
+button.pc{min-height:0;border:0;cursor:pointer;font-family:inherit}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px;z-index:50}
+.modal{background:var(--card);border:2px solid #6E5BB8;border-radius:18px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal .kind{font-size:13px;color:#C8B6FF;font-weight:700}
+.modal h3{font-size:26px;margin:4px 0 10px}
+.modal p{margin:0 0 10px;color:#D5DEE5}
 .pc{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#2C2440;color:#C8B6FF;white-space:nowrap}
 .res-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
@@ -202,6 +208,23 @@ function soundsFor(prev, cur){
   if (isMe && !wasMe) setTimeout(() => SND.play("turn"), busy ? 1700 : 150);
 }
 
+function cardPopup(prev, cur){
+  if (!prev || !prev.g || !cur.g || !cur.g.plot || !prev.g.plot || cur.status !== "play") return;
+  const ph = prev.g.plot.hands[me] || [], ch = cur.g.plot.hands[me] || [];
+  let got = null;
+  if (ch.length > ph.length){ const left = ph.slice(); got = ch.find(c => { const i = left.indexOf(c); if (i >= 0){ left.splice(i,1); return false; } return true; }); }
+  const pa = prev.g.plot.act, ca = cur.g.plot.act;
+  if (!got && ca && ca.to === me && !(pa && pa.to === me && pa.card === ca.card)) got = ca.card;
+  const pk = (prev.g.kn||[]).length, ck = (cur.g.kn||[]).length;
+  if (!got && ck > pk){ const e = cur.g.kn[ck-1]; if (e.src === "plot" && cur.g.leader === e.id) got = "establish"; }
+  if (!got) return;
+  const from = N(cur.g.leader);
+  let extra = "";
+  if (got === "establish"){ const e = (cur.g.kn||[]).find(x => x.id === cur.g.leader); if (e) extra = `<p><b>${from} طلع ${e.what==="spy"?spyWord():resWord()}.</b></p>`; }
+  const took = pa && pa.to === me && pa.card === "take" && got !== "take";
+  ui.modal = {kind: took ? "أخذت بطاقة مؤامرة" : "وصلتك بطاقة مؤامرة من " + (P(cur.g.leader)||{}).name, title:PLOT[got], body:`<p>${PLOT_WHEN[got]}</p>${extra}`};
+}
+
 /* ---------- names ---------- */
 const RN = {
   res:{res:"مقاوم",spy:"جاسوس",cmd:"الزعيم",bg:"الحارس",asn:"القاتل",fcmd:"الزعيم المزيّف",deep:"العميل المتخفّي",blind:"الجاسوس الأعمى"},
@@ -214,6 +237,16 @@ const spyWord = () => th()==="avalon" ? "شرير" : "جاسوس";
 const resWord = () => th()==="avalon" ? "طيّب" : "مقاوم";
 const ladyName = () => th()==="avalon" ? "سيدة البحيرة" : "بطاقة المحقق";
 const PLOT = {strong:"القائد القوي",noconf:"لا ثقة",eye:"عين عليك",spot:"تحت الأضواء",overheard:"محادثة مسموعة",openup:"افتح قلبك",establish:"بناء الثقة",take:"تحمّل المسؤولية"};
+const PLOT_WHEN = {
+  strong:"تحتفظ فيها. تقدر تستخدمها في بداية أي جولة قبل ما يختار القائد فريقه — تصير أنت القائد بداله.",
+  noconf:"تحتفظ فيها. بعد ما ينقبل أي فريق بالتصويت، تقدر تلغيه وينحسب كأنه انرفض (ينتبهون: الرفض الخامس يعطي الفوز للجواسيس).",
+  eye:"تحتفظ فيها. لما ينقبل فريق وأنت مو فيه، تختار واحد منهم وتشوف بطاقة مهمته سراً — لو لعب فشل تعرف إنه جاسوس.",
+  spot:"تحتفظ فيها. بعد ما يلعب الفريق بطاقاته، تختار واحد منهم وتنكشف بطاقته قدام الكل.",
+  overheard:"فورية: تختار الحين واحد من اللي جنبك (يمينك أو يسارك) وتشوف ولاءه بسرّية.",
+  openup:"فورية: تختار الحين لاعب، وهو يشوف ولاءك. مفيدة لو أنت مقاوم وتبي تكسب ثقة أحد.",
+  establish:"فورية: القائد اللي أعطاك إياها ينكشف ولاءه لك تلقائياً.",
+  take:"فورية: تختار لاعب معه بطاقة محتفظ فيها، وتاخذها منه لك."
+};
 const PLOT_DESC = {
   strong:"قبل بداية الجولة تقدر تاخذ القيادة.",
   noconf:"بعد ما ينقبل فريق، تقدر تلغيه كأنه انرفض.",
@@ -258,6 +291,7 @@ function connect(c){
     const prev = S;
     S = st;
     soundsFor(prev, st);
+    cardPopup(prev, st);
     if (pk !== nk){ ui.sel = []; ui.deal = []; ui.pick = null; if (needsMe()) buzz(); }
     ui.screen = S.status === "lobby" ? "lobby" : "game";
     render();
@@ -307,6 +341,7 @@ function render(){
   else if (ui.screen === "home" || !S) h = homeView();
   else if (S.status === "lobby") h = lobbyView();
   else h = gameView();
+  if (ui.modal) h += `<div class="modal-bg" data-act="closemodal"><div class="modal" role="dialog" aria-modal="true"><div class="kind">${esc(ui.modal.kind)}</div><h3>${esc(ui.modal.title)}</h3>${ui.modal.body}<button style="width:100%" data-act="closemodal">فهمت</button></div></div>`;
   $app.innerHTML = h;
   const ci = document.getElementById("chatIn");
   if (ci){ ci.value = chatVal; if (focusChat){ ci.focus(); } }
@@ -502,27 +537,27 @@ function actionView(){
         <div class="big2"><button class="green" data-act="mission" data-c="S">نجاح</button><button class="red" data-act="mission" data-c="F" ${mp.spy?"":"disabled"}>فشل</button></div></div>`;
     }
     case "deal": {
-      if (!amL) return wait(`القائد ${N(ld)} يوزّع بطاقات المؤامرة: ${g.plot.drawn.map(c=>`<span class="pc">${PLOT[c]}</span>`).join(" ")}`);
+      if (!amL) return wait(`القائد ${N(ld)} يوزّع بطاقات المؤامرة: ${g.plot.drawn.map(c=>`<button class="pc" data-act="pcinfo" data-c="${c}">${PLOT[c]}</button>`).join(" ")}`);
       const opts = others();
       return `<div class="card act"><h3>وزّع بطاقات المؤامرة</h3><div class="note">ما تقدر تعطي نفسك.</div>
-        ${g.plot.drawn.map((c,i) => `<div style="margin-top:10px"><span class="pc">${PLOT[c]}</span> <span class="muted small">${PLOT_DESC[c]}</span>
+        ${g.plot.drawn.map((c,i) => `<div style="margin-top:10px"><button class="pc" data-act="pcinfo" data-c="${c}">${PLOT[c]}</button> <span class="muted small">${PLOT_DESC[c]}</span>
           <select data-deal="${i}"><option value="">اختر لاعب…</option>${opts.map(id => `<option value="${esc(id)}" ${ui.deal[i]===id?"selected":""}>${N(id)}</option>`).join("")}</select></div>`).join("")}
         <button style="width:100%;margin-top:12px" data-act="deal" ${g.plot.drawn.every((c,i)=>ui.deal[i])?"":"disabled"}>وزّع</button></div>`;
     }
     case "plotAct": {
       const a = g.plot.act;
-      if (a.to !== me) return wait(`${N(a.to)} يستخدم بطاقة «${PLOT[a.card]}»…`);
+      if (a.to !== me) return wait(`${N(a.to)} يستخدم بطاقة «${PLOT[a.card]}»…<br><span class="small">${PLOT_DESC[a.card]}</span>`);
       let ids = [], title = "";
       if (a.card === "overheard"){ const i = S.players.findIndex(p=>p.id===me), n = S.players.length; ids = [...new Set([S.players[(i+1)%n].id, S.players[(i-1+n)%n].id])]; title = "اختر واحد من اللي جنبك تشوف ولاءه"; }
       if (a.card === "openup"){ ids = others(); title = "اختر لاعب تكشف له ولاءك"; }
       if (a.card === "take"){ ids = others().filter(id => (g.plot.hands[id]||[]).length); title = "اختر لاعب تاخذ منه بطاقة"; }
-      return `<div class="card act"><h3>«${PLOT[a.card]}»</h3><div class="note">${title}</div>${chips(ids,false, id => a.card==="take" ? ` <span class="k">${(g.plot.hands[id]||[]).map(c=>PLOT[c]).join("، ")}</span>`:"")}
+      return `<div class="card act"><h3>«${PLOT[a.card]}»</h3><div class="small">${PLOT_WHEN[a.card]}</div><div class="note">${title}</div>${chips(ids,false, id => a.card==="take" ? ` <span class="k">${(g.plot.hands[id]||[]).map(c=>PLOT[c]).join("، ")}</span>`:"")}
         <button style="width:100%" data-act="plotact" ${ui.pick?"":"disabled"}>تأكيد</button></div>`;
     }
     case "window": {
       const w = g.window;
       const kindTxt = {strong:"القائد القوي",noconf:"لا ثقة",eye:"عين عليك",spot:"تحت الأضواء"}[w.kind];
-      if (!w.elig.includes(me) || w.mine) return wait(`بانتظار ${w.elig.filter(id=>!w.decided.includes(id)).map(N).join("، ")} يقرر يستخدم «${kindTxt}» أو لا…`);
+      if (!w.elig.includes(me) || w.mine) return wait(`بانتظار ${w.elig.filter(id=>!w.decided.includes(id)).map(N).join("، ")} يقرر يستخدم «${kindTxt}» أو لا…<br><span class="small">${PLOT_DESC[w.kind]}</span>`);
       if (w.kind === "strong") return `<div class="card act"><h3>«القائد القوي»</h3><div>تبي تصير القائد بدل ${N(ld)} هالجولة؟</div><div class="big2"><button data-act="win" data-u="1">استخدمها</button><button class="ghost" data-act="win" data-u="0">لا</button></div></div>`;
       if (w.kind === "noconf") return `<div class="card act"><h3>«لا ثقة»</h3><div>الفريق انقبل: ${g.team.map(id=>`<span class="tag gold">${N(id)}</span>`).join(" ")}<br>تبي تلغيه؟ (ينحسب رفض)</div><div class="big2"><button class="red" data-act="win" data-u="1">ألغه</button><button class="ghost" data-act="win" data-u="0">خلّه</button></div></div>`;
       const ids = g.team.filter(id => id !== me);
@@ -574,7 +609,7 @@ function playersView(){
     if (g.lady && g.lady.holder === p.id) t.push(`<span class="tag gold">${th()==="avalon"?"السيدة":"المحقق"}</span>`);
     if (g.team.includes(p.id) && !over && ["vote","mission","window"].includes(g.phase)) t.push('<span class="tag">بالفريق</span>');
     if (g.phase === "vote" && g.voted.includes(p.id)) t.push('<span class="tag ok">صوّت</span>');
-    if (g.plot) (g.plot.hands[p.id]||[]).forEach(c => t.push(`<span class="pc">${PLOT[c]}</span>`));
+    if (g.plot) (g.plot.hands[p.id]||[]).forEach(c => t.push(`<button class="pc" data-act="pcinfo" data-c="${c}">${PLOT[c]}</button>`));
     if (over) t.push(`<span class="tag ${p.spy?"spy":"res"}">${rn(p.role)}</span>`);
     else if (p.spy && p.id !== me && g.phase === "assassin") t.push(`<span class="tag spy">${p.role==="asn"?rn("asn"):spyWord()}</span>`);
     else if (ui.showRole && p.id !== me){ const k = know(p.id); if (k) t.push(k==="spy"?`<span class="tag spy">${spyWord()}</span>`:k==="res"?`<span class="tag res">${resWord()}</span>`:`<span class="tag gold">${rn("cmd")}؟</span>`); }
@@ -678,6 +713,8 @@ document.addEventListener("click", async e => {
   const res = r => { if (r && !r.ok){ ui.err = r.err || "صار خطأ"; render(); } };
   switch(a){
     case "sound": SND.toggle(); render(); break;
+    case "pcinfo": { const c = b.dataset.c; ui.modal = {kind:"بطاقة مؤامرة", title:PLOT[c], body:`<p>${PLOT_WHEN[c]}</p>`}; render(); break; }
+    case "closemodal": if (e.target === b || b.tagName === "BUTTON"){ ui.modal = null; render(); } break;
     case "rec": {
       const rec = recommend(+b.dataset.n); if (!rec) break;
       if (ui.screen === "home" || !S){ Object.assign(ui.soloSettings, rec.set); store.set("rs.solo", ui.soloSettings); render(); }
