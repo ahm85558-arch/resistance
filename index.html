@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المقاومة</title>
+<meta name="theme-color" content="#0E1317">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0E1317; --card:#171F26; --card2:#1E2831; --line:#2B3843; --ink:#EAF0F4; --muted:#93A3B0;
+  --res:#4FB3E8; --res-l:#16303F; --spy:#EF5B5B; --spy-l:#3A1C1F; --gold:#E9B949; --gold-l:#3A3016;
+  --ok:#43C07A; --ok-l:#17352A; --accent:#4FB3E8; --accent-ink:#06141C;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;
+  background-image:radial-gradient(circle at 50% -10%,#1B2A35 0,transparent 55%);background-attachment:fixed;min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(40px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;margin:0;font-weight:700}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:var(--accent-ink);font-weight:700;min-height:46px}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+button.red{background:var(--spy);color:#fff}
+button.green{background:var(--ok);color:#06140C}
+button.small{padding:6px 12px;font-size:14px;min-height:34px;border-radius:10px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:inherit;color:var(--ink);background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
+.muted{color:var(--muted)} .small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.stack>*+*{margin-top:10px}
+.err{background:var(--spy-l);color:#FFB4B4;padding:10px 12px;border-radius:12px;margin:10px 0;font-size:15px}
+.hero{text-align:center;padding:26px 6px 8px}
+.hero h1{font-size:44px;letter-spacing:.5px}
+.hero .sub{color:var(--muted);margin-top:4px}
+.seal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--res) 0 50%,var(--spy) 50% 100%);box-shadow:0 0 0 6px #0E1317,0 0 0 8px var(--line)}
+.seal span{width:58px;height:58px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:700 26px "Reem Kufi"}
+.lbl{font-size:13px;color:var(--muted);margin-bottom:4px;display:block}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper b{font-size:22px;min-width:34px;text-align:center}
+.stepper button{width:46px;padding:0}
+.code{font:700 34px/1 "Reem Kufi";letter-spacing:6px;direction:ltr;text-align:center}
+.plist{list-style:none;padding:0;margin:0}
+.plist li{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.plist li:last-child{border-bottom:0}
+.plist .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#56636E;flex:none}
+.dot.on{background:var(--ok)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted);white-space:nowrap}
+.tag.res{background:var(--res-l);color:var(--res)} .tag.spy{background:var(--spy-l);color:var(--spy)}
+.tag.gold{background:var(--gold-l);color:var(--gold)} .tag.ok{background:var(--ok-l);color:var(--ok)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.toggle{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border-bottom:0}
+.toggle input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:var(--res)}
+.toggle b{display:block}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;background:transparent;color:var(--muted);min-height:38px;padding:6px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+/* game */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h2{font-size:22px}
+.track{display:flex;gap:8px;justify-content:space-between;margin-top:12px}
+.ms{flex:1;aspect-ratio:1;max-width:72px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:2px solid var(--line);position:relative;font:700 20px "Reem Kufi"}
+.ms small{position:absolute;bottom:-4px;font:700 11px "IBM Plex Sans Arabic";background:var(--gold);color:#1B1300;border-radius:99px;padding:0 6px}
+.ms.cur{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-l)}
+.ms.ok{background:var(--res);border-color:var(--res);color:#06141C}
+.ms.fail{background:var(--spy);border-color:var(--spy);color:#fff}
+.vt{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.vt i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.vt i.on{background:var(--spy);border-color:var(--spy)}
+.role{border-radius:16px;padding:14px;margin:12px 0;border:1px solid var(--line);background:var(--card)}
+.role.res{background:linear-gradient(135deg,#123044,#171F26 70%);border-color:#24506A}
+.role.spy{background:linear-gradient(135deg,#40191C,#171F26 70%);border-color:#6A2A2E}
+.role h3{font-size:24px}
+.act{border:2px solid var(--gold);background:linear-gradient(180deg,#22231B,#171F26)}
+.act.wait{border:1px solid var(--line);background:var(--card)}
+.act h3{font-size:19px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);min-height:42px;padding:8px 14px;font-weight:600;border-radius:99px}
+.chip.on{background:var(--gold);color:#1B1300;box-shadow:none}
+.chip .k{font-size:11px;opacity:.8;margin-inline-start:4px}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.big2 button{min-height:64px;font-size:19px}
+.pc{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#2C2440;color:#C8B6FF;white-space:nowrap}
+.res-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{flex:1;min-height:38px;padding:6px;background:var(--card2);color:var(--muted)}
+.tabs button.on{background:var(--accent);color:var(--accent-ink)}
+.feed{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.msg b{color:var(--gold);font-weight:600} .msg.bot b{color:var(--muted)}
+.logl{color:var(--muted);font-size:14px;border-inline-start:2px solid var(--line);padding-inline-start:8px}
+.compose{display:flex;gap:8px;margin-top:8px}
+.compose button{flex:none;width:70px}
+.banner{text-align:center;padding:20px 12px;border-radius:16px;margin:12px 0}
+.banner.res{background:linear-gradient(135deg,#145070,#171F26)} .banner.spy{background:linear-gradient(135deg,#6A1F25,#171F26)}
+.banner h2{font-size:30px}
+.rules h3{font-size:18px;margin:16px 0 4px;color:var(--gold)}
+.rules p,.rules li{color:#C9D4DC;font-size:15px}
+.rules ul{padding-inline-start:20px;margin:4px 0}
+.note{font-size:14px;color:var(--muted);margin-top:6px}
+.kn{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hide-btn{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line);min-height:34px;padding:4px 12px;font-size:14px}
+.vrow{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const $app = document.getElementById("app");
+const store = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+let me = store.get("rs.pid");
+if (!me){ me = "p" + Math.random().toString(36).slice(2, 12); store.set("rs.pid", me); }
+const params = new URLSearchParams(location.search);
+const ui = { screen:"home", name: store.get("rs.name") || "", total: 7, joinCode: (params.get("r") || "").toUpperCase(), err:"", busy:false,
+  sel:[], deal:[], pick:null, showRole:false, tab:"chat", rules:false, lastKey:"", soloSettings: store.get("rs.solo") || {theme:"res",cmd:true,bg:true,fcmd:true,deep:false,blind:false,lady:true,plot:false} };
+let S = null, code = null, es = null, connected = false;
+
+/* ---------- names ---------- */
+const RN = {
+  res:{res:"مقاوم",spy:"جاسوس",cmd:"الزعيم",bg:"الحارس",asn:"القاتل",fcmd:"الزعيم المزيّف",deep:"العميل المتخفّي",blind:"الجاسوس الأعمى"},
+  avalon:{res:"خادم وفيّ لآرثر",spy:"تابع لموردريد",cmd:"ميرلين",bg:"بيرسيفال",asn:"القاتل",fcmd:"مورغانا",deep:"موردريد",blind:"أوبيرون"}
+};
+const th = () => (S && S.settings.theme === "avalon") ? "avalon" : "res";
+const rn = r => RN[th()][r];
+const TN = side => th()==="avalon" ? (side==="spy"?"أتباع موردريد":"أتباع آرثر") : (side==="spy"?"الجواسيس":"المقاومة");
+const spyWord = () => th()==="avalon" ? "شرير" : "جاسوس";
+const resWord = () => th()==="avalon" ? "طيّب" : "مقاوم";
+const ladyName = () => th()==="avalon" ? "سيدة البحيرة" : "بطاقة المحقق";
+const PLOT = {strong:"القائد القوي",noconf:"لا ثقة",eye:"عين عليك",spot:"تحت الأضواء",overheard:"محادثة مسموعة",openup:"افتح قلبك",establish:"بناء الثقة",take:"تحمّل المسؤولية"};
+const PLOT_DESC = {
+  strong:"قبل بداية الجولة تقدر تاخذ القيادة.",
+  noconf:"بعد ما ينقبل فريق، تقدر تلغيه كأنه انرفض.",
+  eye:"إذا ما كنت في الفريق، تشوف بطاقة مهمة لواحد منهم.",
+  spot:"بعد ما يلعب الفريق، تكشف بطاقة واحد منهم للكل.",
+  overheard:"تشوف ولاء واحد من اللي جنبك.",
+  openup:"تكشف ولاءك للاعب تختاره.",
+  establish:"القائد يكشف ولاءه لك.",
+  take:"تاخذ بطاقة مؤامرة من لاعب ثاني."
+};
+function roleDesc(r){
+  const L = RN[th()];
+  return {
+    res:"أنت من "+TN("res")+". ما تعرف أحد — راقب التصويت ونتائج المهمات واكشف "+TN("spy")+".",
+    spy:"أنت من "+TN("spy")+". تعرف زملاءك (إلا "+L.blind+" إن وُجد) وتقدر تلعب «فشل» في المهمات.",
+    cmd:"تعرف "+TN("spy")+" (إلا "+L.deep+"). لا تفضح نفسك؛ لو نجحت المهمات، "+L.asn+" يقدر يقلب الفوز لو عرفك.",
+    bg:"تعرف مين "+L.cmd+"… بس "+L.fcmd+" (إن وُجد) يبان لك بنفس الشكل. احمِ "+L.cmd+".",
+    asn:"من "+TN("spy")+". لو نجحت ٣ مهمات، تختار مين تغتال — لو أصبت "+L.cmd+" تفوزون.",
+    fcmd:"من "+TN("spy")+"، وتبان لـ"+L.bg+" كأنك "+L.cmd+". ضيّعه.",
+    deep:"من "+TN("spy")+"، و"+L.cmd+" ما يعرفك.",
+    blind:"من "+TN("spy")+"، بس ما تعرف زملاءك وهم ما يعرفونك."
+  }[r];
+}
+
+/* ---------- network ---------- */
+async function api(a, data){
+  try{
+    const r = await fetch("/api", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({a, pid:me, code, name:myName()}, data||{}))});
+    return await r.json();
+  }catch(e){ return {ok:false, err:"ما فيه اتصال بالسيرفر"}; }
+}
+function connect(c){
+  if (es) es.close();
+  code = c; store.set("rs.last", c);
+  try{ history.replaceState(null, "", "?r=" + c); }catch(e){}
+  es = new EventSource("/events?code=" + c + "&pid=" + me);
+  es.onopen = () => { connected = true; };
+  es.onmessage = ev => {
+    const st = JSON.parse(ev.data);
+    if (st.code !== code) return;
+    const pk = phaseKey(S), nk = phaseKey(st);
+    S = st;
+    if (pk !== nk){ ui.sel = []; ui.deal = []; ui.pick = null; if (needsMe()) buzz(); }
+    ui.screen = S.status === "lobby" ? "lobby" : "game";
+    render();
+  };
+  es.onerror = () => { connected = false; };
+}
+function phaseKey(s){ if (!s || !s.g) return s ? s.status : ""; const g = s.g; return [s.status, g.phase, g.mission, g.track, g.leader, g.plot && g.plot.act ? g.plot.act.card + g.plot.act.to : "", g.plot ? g.plot.drawn.length : 0].join("|"); }
+function buzz(){ try{ navigator.vibrate && navigator.vibrate(60); }catch(e){} }
+function myName(){ return String(ui.name||"").trim().slice(0,16) || "لاعب"; }
+function leaveRoom(){
+  if (S && S.status === "lobby") api("leave");
+  if (es) es.close(); es = null; S = null; code = null; ui.screen = "home"; store.set("rs.last", null);
+  try{ history.replaceState(null, "", location.pathname); }catch(e){}
+  render();
+}
+
+/* ---------- helpers ---------- */
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P = id => S.players.find(p => p.id === id);
+const N = id => esc((P(id)||{}).name || "؟");
+const meP = () => S && P(me);
+const isHost = () => S && S.hostId === me;
+function know(id){ const e = (S.g.kn||[]).find(x => x.id === id); return e ? e.what : null; }
+function needsMe(){
+  if (!S || !S.g || S.status !== "play") return false;
+  const g = S.g;
+  switch(g.phase){
+    case "propose": case "deal": return g.leader === me;
+    case "plotAct": return g.plot.act && g.plot.act.to === me;
+    case "vote": return g.myVote === undefined;
+    case "mission": return g.team.includes(me) && !g.myCard;
+    case "window": return g.window.elig.includes(me) && !g.window.mine;
+    case "lady": return g.lady.holder === me;
+    case "assassin": return meP().role === "asn";
+  }
+  return false;
+}
+function spiesFor(n){ return {5:2,6:2,7:3,8:3,9:3,10:4}[n] || "-"; }
+
+/* ---------- render ---------- */
+function render(){
+  const ae = document.activeElement, focusChat = ae && ae.id === "chatIn";
+  const chatVal = (document.getElementById("chatIn")||{}).value || "";
+  let h = "";
+  if (ui.rules) h = rulesView();
+  else if (ui.screen === "home" || !S) h = homeView();
+  else if (S.status === "lobby") h = lobbyView();
+  else h = gameView();
+  $app.innerHTML = h;
+  const ci = document.getElementById("chatIn");
+  if (ci){ ci.value = chatVal; if (focusChat){ ci.focus(); } }
+  const fd = document.getElementById("feed"); if (fd) fd.scrollTop = fd.scrollHeight;
+}
+
+function homeView(){
+  const last = store.get("rs.last");
+  return `
+  <div class="hero"><div class="seal"><span>٥</span></div><h1>المقاومة</h1><div class="sub">لعبة خداع جماعية — اكشف الجواسيس قبل ما يفشلون المهمات</div></div>
+  ${ui.err ? `<div class="err">${esc(ui.err)}</div>` : ""}
+  <div class="card stack">
+    <label><span class="lbl">اسمك</span><input id="nameIn" maxlength="16" value="${esc(ui.name)}" placeholder="اكتب اسمك"></label>
+  </div>
+  <div class="card stack">
+    <h3>العب مع بوتات</h3>
+    <div class="row"><span class="muted">عدد اللاعبين (معك)</span>
+      <div class="stepper" style="flex:none"><button class="ghost" data-act="tot" data-d="-1">−</button><b>${ui.total}</b><button class="ghost" data-act="tot" data-d="1">+</button></div></div>
+    <div class="note">${spiesFor(ui.total)} منهم ${ui.soloSettings.theme==="avalon"?"أشرار":"جواسيس"}. تقدر تغيّر الأدوار من الإعدادات.</div>
+    ${settingsBlock(ui.soloSettings, true, ui.total)}
+    <button data-act="solo" ${ui.busy?"disabled":""}>ابدأ ضد البوتات</button>
+  </div>
+  <div class="card stack">
+    <h3>العب مع أصحابك</h3>
+    <div class="note">كل واحد يلعب من جواله. تقدر تكمّل العدد ببوتات.</div>
+    <button data-act="create" ${ui.busy?"disabled":""}>سوّ غرفة جديدة</button>
+    <div class="row"><input id="codeIn" maxlength="4" placeholder="كود الغرفة" value="${esc(ui.joinCode)}" style="text-transform:uppercase;direction:ltr;text-align:center;letter-spacing:4px"><button class="ghost" data-act="join" style="flex:none">ادخل</button></div>
+    ${last ? `<button class="ghost" data-act="rejoin" data-code="${esc(last)}">ارجع لغرفتك الأخيرة (${esc(last)})</button>` : ""}
+  </div>
+  <button class="ghost" style="width:100%" data-act="rules">طريقة اللعب والإضافات</button>`;
+}
+
+function settingsBlock(st, editable, n){
+  const dis = editable ? "" : "disabled";
+  const av = st.theme === "avalon";
+  const L = RN[av?"avalon":"res"];
+  const t = (k, title, desc, extra) => `<label class="toggle"><input type="checkbox" data-set="${k}" ${st[k]?"checked":""} ${dis} ${extra||""}><span><b>${title}</b><span class="muted small">${desc}</span></span></label>`;
+  const k = spiesFor(n);
+  const spyRoles = (st.cmd?1:0)+(st.fcmd?1:0)+(st.deep?1:0)+(st.blind?1:0);
+  return `
+  <div>
+    <span class="lbl">الثيم</span>
+    <div class="seg"><button class="${!av?"on":""}" data-theme="res" ${dis}>المقاومة</button><button class="${av?"on":""}" data-theme="avalon" ${dis}>أفالون</button></div>
+  </div>
+  <div>
+    <span class="lbl" style="margin-top:8px">الأدوار الخاصة</span>
+    ${t("cmd", L.cmd+" + "+L.asn, "واحد من "+TN2(av,"res")+" يعرف "+TN2(av,"spy")+"، والقاتل يحاول يكتشفه بالنهاية.")}
+    ${t("bg", L.bg, "يعرف مين "+L.cmd+".", st.cmd?"":"disabled")}
+    ${t("fcmd", L.fcmd, "من "+TN2(av,"spy")+"، يبان لـ"+L.bg+" كأنه "+L.cmd+".", st.cmd?"":"disabled")}
+    ${t("deep", L.deep, "من "+TN2(av,"spy")+"، "+L.cmd+" ما يعرفه.")}
+    ${t("blind", L.blind, "من "+TN2(av,"spy")+"، ما يعرف زملاءه ولا يعرفونه.")}
+  </div>
+  <div>
+    <span class="lbl" style="margin-top:8px">الإضافات</span>
+    ${t("lady", av?"سيدة البحيرة":"بطاقة المحقق", "بعد المهمة ٢ و٣ و٤ اللي معه البطاقة يكشف ولاء لاعب ويعطيه إياها.")}
+    ${t("plot", "بطاقات المؤامرة", "القائد يوزّع بطاقات قوى كل جولة (Plot Thickens).")}
+  </div>
+  ${spyRoles > k ? `<div class="err">الأدوار الخاصة للأشرار (${spyRoles}) أكثر من عددهم (${k}) — شيل بعضها.</div>` : ""}`;
+}
+function TN2(av, side){ return av ? (side==="spy"?"الأشرار":"الطيّبين") : (side==="spy"?"الجواسيس":"المقاومة"); }
+
+function lobbyView(){
+  const host = isHost();
+  const link = location.origin + location.pathname + "?r=" + S.code;
+  const n = S.players.length;
+  return `
+  <div class="top"><button class="ghost small" data-act="home">خروج</button><h2>غرفة الانتظار</h2><button class="ghost small" data-act="rules">القواعد</button></div>
+  ${ui.err ? `<div class="err">${esc(ui.err)}</div>` : ""}
+  <div class="card stack" style="text-align:center">
+    <span class="lbl">كود الغرفة</span><div class="code">${esc(S.code)}</div>
+    <button class="ghost" data-act="share" data-link="${esc(link)}">شارك الرابط</button>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="flex:none">اللاعبين (${n}/10)</h3>${host?`<button class="small" style="flex:none" data-act="addbot" ${n>=10?"disabled":""}>+ بوت</button>`:""}</div>
+    <ul class="plist">${S.players.map(p => `<li><span class="dot ${p.online?"on":""}"></span><span class="nm">${esc(p.name)}${p.id===me?" (أنت)":""}</span>
+      ${p.id===S.hostId?'<span class="tag gold">المضيف</span>':""}${p.bot?'<span class="tag">بوت</span>':""}
+      ${host && p.id!==me ? `<button class="ghost small" style="flex:none" data-act="kick" data-id="${esc(p.id)}">شيل</button>` : ""}</li>`).join("")}</ul>
+    <div class="note">${n<5 ? "تحتاجون "+(5-n)+" لاعبين بعد (أو بوتات)." : spiesFor(n)+" منهم "+TN("spy")+"."}</div>
+  </div>
+  <div class="card stack">
+    <h3>الإعدادات</h3>${!host?'<div class="note">المضيف يختار الإعدادات.</div>':""}
+    ${settingsBlock(S.settings, host, n)}
+  </div>
+  ${host ? `<button style="width:100%" data-act="start" ${n<5?"disabled":""}>ابدأ اللعبة</button>` : `<div class="note" style="text-align:center">بانتظار المضيف يبدأ…</div>`}
+  ${chatBlock()}`;
+}
+
+function gameView(){
+  const g = S.g, mp = meP();
+  const over = S.status === "over";
+  return `
+  <div class="top"><button class="ghost small" data-act="home">خروج</button><h2>${th()==="avalon"?"أفالون":"المقاومة"} · ${esc(S.code)}</h2><button class="ghost small" data-act="rules">القواعد</button></div>
+  ${ui.err ? `<div class="err">${esc(ui.err)}</div>` : ""}
+  ${trackView()}
+  ${over ? overView() : ""}
+  ${!over ? roleView(mp) : ""}
+  ${!over ? actionView() : ""}
+  ${lastView()}
+  ${playersView()}
+  ${!over && isHost() ? hostTools() : ""}
+  ${chatBlock()}`;
+}
+
+function trackView(){
+  const g = S.g;
+  return `<div class="card">
+    <div class="track">${g.sizes.map((s,i) => { const r = g.results[i]; const cls = r ? (r.ok?"ok":"fail") : (i===g.mission && S.status==="play" ? "cur" : "");
+      return `<div class="ms ${cls}" title="المهمة ${i+1}">${r ? (r.ok?"✓":"✕") : s}${g.twoFailAt===i && !r?"<small>فشلين</small>":""}</div>`; }).join("")}</div>
+    <div class="vt">رفض متتالي: ${[0,1,2,3,4].map(i => `<i class="${i<g.track?"on":""}"></i>`).join("")} <span>(الخامس = فوز ${TN("spy")})</span></div>
+  </div>`;
+}
+
+function roleView(mp){
+  const g = S.g;
+  if (!ui.showRole) return `<div class="role"><div class="row" style="justify-content:space-between"><span class="muted" style="flex:1">دورك مخفي — اكشفه لما محد يشوف شاشتك</span><button class="hide-btn" style="flex:none" data-act="role">اعرض دوري</button></div></div>`;
+  const kn = (g.kn||[]);
+  const tag = w => w==="spy" ? `<span class="tag spy">${spyWord()}</span>` : w==="res" ? `<span class="tag res">${resWord()}</span>` : `<span class="tag gold">${rn("cmd")}؟</span>`;
+  const src = s => ({role:"من دورك", plot:"مؤامرة", lady:ladyName(), eye:"عين عليك", spot:"تحت الأضواء"}[s] || "");
+  const seen = (g.seen||[]).map(x => `<span class="tag ${x.card==="F"?"spy":"ok"}">شفت بطاقة ${N(x.id)} (م${x.mission+1}): ${x.card==="F"?"فشل":"نجاح"}</span>`).join("");
+  return `<div class="role ${mp.spy?"spy":"res"}">
+    <div class="row" style="justify-content:space-between"><div style="flex:1"><span class="lbl">دورك</span><h3>${rn(mp.role)}</h3></div><button class="hide-btn" style="flex:none" data-act="role">أخفِ</button></div>
+    <div class="small" style="margin-top:6px">${roleDesc(mp.role)}</div>
+    ${kn.length || seen ? `<span class="lbl" style="margin-top:10px">اللي تعرفه</span><div class="kn">${kn.map(e => `<span class="tag ${e.what==="spy"?"spy":e.what==="res"?"res":"gold"}" title="${src(e.src)}">${N(e.id)} · ${e.what==="spy"?spyWord():e.what==="res"?resWord():rn("cmd")+"؟"}${e.src!=="role"?" <small>("+src(e.src)+")</small>":""}</span>`).join("")}${seen}</div>` : ""}
+  </div>`;
+}
+
+function chips(ids, multi, labelFn){
+  return `<div class="chips">${ids.map(id => { const on = multi ? ui.sel.includes(id) : ui.pick === id;
+    return `<button class="chip ${on?"on":""}" data-act="${multi?"sel":"pick"}" data-id="${esc(id)}">${N(id)}${id===me?" (أنت)":""}${labelFn?labelFn(id):""}</button>`; }).join("")}</div>`;
+}
+const others = () => S.players.filter(p => p.id !== me).map(p => p.id);
+
+function actionView(){
+  const g = S.g, mp = meP(), ld = g.leader, amL = ld === me;
+  const wait = t => `<div class="card act wait"><div class="muted">${t}</div></div>`;
+  const need = g.sizes[g.mission];
+  switch(g.phase){
+    case "propose":
+      if (!amL) return wait(`بانتظار <b>${N(ld)}</b> (القائد) يختار فريق من ${need} للمهمة ${g.mission+1}…`);
+      return `<div class="card act"><h3>أنت القائد — اختر ${need} للمهمة ${g.mission+1}</h3>
+        <div class="note">تقدر تختار نفسك. بعدها الكل يصوّت.${g.twoFailAt===g.mission?" هالمهمة تحتاج بطاقتين فشل عشان تفشل.":""}</div>
+        ${chips(S.players.map(p=>p.id), true)}
+        <button style="width:100%" data-act="propose" ${ui.sel.length!==need?"disabled":""}>اقترح الفريق (${ui.sel.length}/${need})</button></div>`;
+    case "vote": {
+      const team = g.team.map(id => `<span class="tag gold">${N(id)}</span>`).join(" ");
+      const voted = `<div class="note">صوّت ${g.voted.length} من ${S.players.length}</div>`;
+      if (g.myVote !== undefined) return `<div class="card act wait"><div>الفريق المقترح: ${team}</div><div class="muted" style="margin-top:6px">صوّت: ${g.myVote?"موافق":"رافض"} — بانتظار الباقين</div>${voted}</div>`;
+      return `<div class="card act"><h3>صوّت على الفريق</h3><div>القائد ${N(ld)} اقترح: ${team}</div>
+        ${g.track===4?`<div class="err">لو انرفض هالفريق يفوز ${TN("spy")}!</div>`:""}
+        <div class="big2"><button class="green" data-act="vote" data-v="1">موافق</button><button class="red" data-act="vote" data-v="0">رافض</button></div>${voted}</div>`;
+    }
+    case "mission": {
+      const team = g.team.map(id => `<span class="tag gold">${N(id)}</span>`).join(" ");
+      if (!g.team.includes(me)) return wait(`الفريق في المهمة: ${team}<br>لعبوا ${g.mcount} من ${g.team.length} بطاقات…${g.watch?`<br>أنت تراقب ${N(g.watch)}.`:""}`);
+      if (g.myCard) return wait(`لعبت بطاقتك (${g.myCard==="S"?"نجاح":"فشل"}). بانتظار الباقين (${g.mcount}/${g.team.length})…`);
+      return `<div class="card act"><h3>أنت في المهمة ${g.mission+1} — العب بطاقتك سراً</h3>
+        ${mp.spy?`<div class="note">بصفتك من ${TN("spy")} تقدر تختار.${g.twoFailAt===g.mission?" المهمة تحتاج فشلين.":""}</div>`:`<div class="note">${TN("res")} لازم يلعبون نجاح.</div>`}
+        <div class="big2"><button class="green" data-act="mission" data-c="S">نجاح</button><button class="red" data-act="mission" data-c="F" ${mp.spy?"":"disabled"}>فشل</button></div></div>`;
+    }
+    case "deal": {
+      if (!amL) return wait(`القائد ${N(ld)} يوزّع بطاقات المؤامرة: ${g.plot.drawn.map(c=>`<span class="pc">${PLOT[c]}</span>`).join(" ")}`);
+      const opts = others();
+      return `<div class="card act"><h3>وزّع بطاقات المؤامرة</h3><div class="note">ما تقدر تعطي نفسك.</div>
+        ${g.plot.drawn.map((c,i) => `<div style="margin-top:10px"><span class="pc">${PLOT[c]}</span> <span class="muted small">${PLOT_DESC[c]}</span>
+          <select data-deal="${i}"><option value="">اختر لاعب…</option>${opts.map(id => `<option value="${esc(id)}" ${ui.deal[i]===id?"selected":""}>${N(id)}</option>`).join("")}</select></div>`).join("")}
+        <button style="width:100%;margin-top:12px" data-act="deal" ${g.plot.drawn.every((c,i)=>ui.deal[i])?"":"disabled"}>وزّع</button></div>`;
+    }
+    case "plotAct": {
+      const a = g.plot.act;
+      if (a.to !== me) return wait(`${N(a.to)} يستخدم بطاقة «${PLOT[a.card]}»…`);
+      let ids = [], title = "";
+      if (a.card === "overheard"){ const i = S.players.findIndex(p=>p.id===me), n = S.players.length; ids = [...new Set([S.players[(i+1)%n].id, S.players[(i-1+n)%n].id])]; title = "اختر واحد من اللي جنبك تشوف ولاءه"; }
+      if (a.card === "openup"){ ids = others(); title = "اختر لاعب تكشف له ولاءك"; }
+      if (a.card === "take"){ ids = others().filter(id => (g.plot.hands[id]||[]).length); title = "اختر لاعب تاخذ منه بطاقة"; }
+      return `<div class="card act"><h3>«${PLOT[a.card]}»</h3><div class="note">${title}</div>${chips(ids,false, id => a.card==="take" ? ` <span class="k">${(g.plot.hands[id]||[]).map(c=>PLOT[c]).join("، ")}</span>`:"")}
+        <button style="width:100%" data-act="plotact" ${ui.pick?"":"disabled"}>تأكيد</button></div>`;
+    }
+    case "window": {
+      const w = g.window;
+      const kindTxt = {strong:"القائد القوي",noconf:"لا ثقة",eye:"عين عليك",spot:"تحت الأضواء"}[w.kind];
+      if (!w.elig.includes(me) || w.mine) return wait(`بانتظار ${w.elig.filter(id=>!w.decided.includes(id)).map(N).join("، ")} يقرر يستخدم «${kindTxt}» أو لا…`);
+      if (w.kind === "strong") return `<div class="card act"><h3>«القائد القوي»</h3><div>تبي تصير القائد بدل ${N(ld)} هالجولة؟</div><div class="big2"><button data-act="win" data-u="1">استخدمها</button><button class="ghost" data-act="win" data-u="0">لا</button></div></div>`;
+      if (w.kind === "noconf") return `<div class="card act"><h3>«لا ثقة»</h3><div>الفريق انقبل: ${g.team.map(id=>`<span class="tag gold">${N(id)}</span>`).join(" ")}<br>تبي تلغيه؟ (ينحسب رفض)</div><div class="big2"><button class="red" data-act="win" data-u="1">ألغه</button><button class="ghost" data-act="win" data-u="0">خلّه</button></div></div>`;
+      const ids = g.team.filter(id => id !== me);
+      const title = w.kind === "eye" ? "اختر واحد من الفريق تشوف بطاقته (سراً)" : "اختر واحد من الفريق تنكشف بطاقته للكل";
+      return `<div class="card act"><h3>«${kindTxt}»</h3><div class="note">${title}</div>${chips(ids,false)}
+        <div class="big2"><button data-act="win" data-u="1" ${ui.pick?"":"disabled"}>استخدمها</button><button class="ghost" data-act="win" data-u="0">لا</button></div></div>`;
+    }
+    case "lady": {
+      const h = g.lady.holder;
+      if (h !== me) return wait(`${N(h)} معه ${ladyName()} ويختار مين يفحص…`);
+      const ids = others().filter(id => !g.lady.used.includes(id));
+      return `<div class="card act"><h3>${ladyName()}</h3><div class="note">اختر لاعب تشوف ولاءه — بعدها تنتقل له البطاقة. تقدر تعلن النتيجة بالشات (أو تكذب!).</div>${chips(ids,false)}
+        <button style="width:100%" data-act="lady" ${ui.pick?"":"disabled"}>افحص</button></div>`;
+    }
+    case "assassin": {
+      if (mp.role !== "asn") return wait(`${TN("res")} نجحوا بثلاث مهمات! بس ${rn("asn")} يحاول يكتشف ${rn("cmd")}… لو أصاب يفوز ${TN("spy")}. ناقشوا بالشات.`);
+      const ids = S.players.filter(p => p.id !== me && !p.spy).map(p => p.id);
+      return `<div class="card act"><h3>أنت ${rn("asn")} — مين ${rn("cmd")}؟</h3><div class="note">لو أصبت يفوز ${TN("spy")}. شاور زملاءك بالشات.</div>${chips(ids,false)}
+        <button class="red" style="width:100%" data-act="assassin" ${ui.pick?"":"disabled"}>اغتل</button></div>`;
+    }
+  }
+  return "";
+}
+
+function lastView(){
+  const g = S.g; let h = "";
+  const lm = g.lastMission;
+  if (lm && (g.phase !== "mission" || S.status === "over")){
+    h += `<div class="card"><div class="row" style="justify-content:space-between"><b style="flex:1">المهمة ${lm.mission+1}: ${lm.ok?"نجحت":"فشلت"}</b><span class="tag ${lm.fails?"spy":"ok"}" style="flex:none">${lm.fails} فشل</span></div>
+      <div class="res-list">${lm.team.map(id=>`<span class="tag">${N(id)}</span>`).join("")}</div>
+      ${g.spotlight && g.spotlight.mission===lm.mission ? `<div class="note">${N(g.spotlight.by)} كشف بطاقة ${N(g.spotlight.target)}: <b style="color:${g.spotlight.card==="F"?"var(--spy)":"var(--ok)"}">${g.spotlight.card==="F"?"فشل":"نجاح"}</b></div>`:""}</div>`;
+  }
+  const lv = g.lastVote;
+  if (lv && g.phase !== "vote"){
+    const yes = S.players.filter(p => lv.votes[p.id]), no = S.players.filter(p => lv.votes[p.id] === false);
+    h += `<div class="card"><b>آخر تصويت (قائد: ${N(lv.leader)}) — ${lv.cancelled?"اتلغى بـ«لا ثقة»":lv.approved?"انقبل":"انرفض"}</b>
+      <div class="note">الفريق: ${lv.team.map(N).join("، ")}</div>
+      <div class="vrow"><span style="color:var(--ok)">موافق (${yes.length})</span><span class="muted" style="text-align:left">${yes.map(p=>esc(p.name)).join("، ")||"—"}</span></div>
+      <div class="vrow"><span style="color:var(--spy)">رافض (${no.length})</span><span class="muted" style="text-align:left">${no.map(p=>esc(p.name)).join("، ")||"—"}</span></div></div>`;
+  }
+  return h;
+}
+
+function playersView(){
+  const g = S.g, over = S.status === "over";
+  return `<div class="card"><h3 style="margin-bottom:4px">اللاعبين</h3><ul class="plist">${S.players.map(p => {
+    const t = [];
+    if (g.leader === p.id && !over) t.push('<span class="tag gold">★ القائد</span>');
+    if (g.lady && g.lady.holder === p.id) t.push(`<span class="tag gold">${th()==="avalon"?"السيدة":"المحقق"}</span>`);
+    if (g.team.includes(p.id) && !over && ["vote","mission","window"].includes(g.phase)) t.push('<span class="tag">بالفريق</span>');
+    if (g.phase === "vote" && g.voted.includes(p.id)) t.push('<span class="tag ok">صوّت</span>');
+    if (g.plot) (g.plot.hands[p.id]||[]).forEach(c => t.push(`<span class="pc">${PLOT[c]}</span>`));
+    if (over) t.push(`<span class="tag ${p.spy?"spy":"res"}">${rn(p.role)}</span>`);
+    else if (p.spy && p.id !== me && g.phase === "assassin") t.push(`<span class="tag spy">${p.role==="asn"?rn("asn"):spyWord()}</span>`);
+    else if (ui.showRole && p.id !== me){ const k = know(p.id); if (k) t.push(k==="spy"?`<span class="tag spy">${spyWord()}</span>`:k==="res"?`<span class="tag res">${resWord()}</span>`:`<span class="tag gold">${rn("cmd")}؟</span>`); }
+    return `<li><span class="dot ${p.online?"on":""}"></span><span class="nm">${esc(p.name)}${p.id===me?" (أنت)":""}</span><span class="tags">${t.join("")}</span></li>`;
+  }).join("")}</ul></div>`;
+}
+
+function hostTools(){
+  const off = S.players.filter(p => !p.bot && !p.online && p.id !== me);
+  return `<div class="card"><span class="lbl">أدوات المضيف</span>
+    <button class="ghost small" data-act="force">حرّك المتأخرين (يختار لهم تلقائياً)</button>
+    ${off.map(p => `<button class="ghost small" style="margin-top:6px" data-act="tobot" data-id="${esc(p.id)}">حوّل ${esc(p.name)} لبوت</button>`).join("")}</div>`;
+}
+
+function overView(){
+  const g = S.g, w = g.winner;
+  const mine = meP(); const won = mine && ((w === "spy") === !!mine.spy);
+  return `<div class="banner ${w}"><span class="lbl">${won?"فزت!":"خسرت"}</span><h2>فاز ${TN(w)}</h2><div>${esc(g.reason)}</div>
+    ${g.assassinPick?`<div class="note">${rn("asn")} اختار ${N(g.assassinPick)}</div>`:""}
+    ${isHost()?`<div class="big2"><button data-act="again">لعبة جديدة</button><button class="ghost" data-act="lobby">غرفة الانتظار</button></div>`:`<div class="note">بانتظار المضيف يبدأ لعبة جديدة</div>`}</div>`;
+}
+
+function chatBlock(){
+  const chat = S.chat || [], log = S.log || [];
+  const feed = ui.tab === "chat"
+    ? (chat.length ? chat.map(m => `<div class="msg ${P(m.id)&&P(m.id).bot?"bot":""}"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join("") : `<div class="muted small">ناقشوا هنا: مين تشكّون فيه؟</div>`)
+    : log.map(l => `<div class="logl">${esc(l)}</div>`).join("");
+  return `<div class="card"><div class="tabs"><button class="${ui.tab==="chat"?"on":""}" data-act="tab" data-t="chat">النقاش</button><button class="${ui.tab==="log"?"on":""}" data-act="tab" data-t="log">السجل</button></div>
+    <div class="feed" id="feed">${feed}</div>
+    ${ui.tab==="chat"?`<form class="compose" data-form="chat"><input id="chatIn" maxlength="220" placeholder="اكتب رسالة…" autocomplete="off"><button>أرسل</button></form>`:""}</div>`;
+}
+
+function rulesView(){
+  const av = S ? th()==="avalon" : ui.soloSettings.theme==="avalon";
+  const L = RN[av?"avalon":"res"];
+  return `<div class="top"><span></span><h2>طريقة اللعب</h2><button class="ghost small" data-act="rules">رجوع</button></div>
+  <div class="card rules">
+    <h3>الفكرة</h3><p>اللاعبين قسمين: ${TN2(av,"res")} (الأغلبية) و${TN2(av,"spy")} المندسّين. ${TN2(av,"spy")} يعرفون بعض، و${TN2(av,"res")} ما يعرفون أحد. أول فريق يكسب ٣ مهمات من ٥ يفوز.</p>
+    <h3>كل جولة</h3><ul>
+      <li>القائد يختار فريق للمهمة (العدد مكتوب داخل دائرة المهمة).</li>
+      <li>الكل يصوّت موافق أو رافض. لو الأغلبية وافقت يروح الفريق للمهمة، وإلا تنتقل القيادة للي بعده.</li>
+      <li>لو انرفضت ٥ فرق ورا بعض، يفوز ${TN2(av,"spy")}.</li>
+      <li>أعضاء الفريق يلعبون بطاقة نجاح أو فشل سراً. ${TN2(av,"res")} لازم نجاح. بطاقة فشل وحدة تكفي لإفشال المهمة — إلا المهمة الرابعة مع ٧ لاعبين أو أكثر، تحتاج فشلين.</li>
+    </ul>
+    <h3>الأدوار الخاصة</h3><ul>
+      <li><b>${L.cmd}</b>: يعرف ${TN2(av,"spy")} (إلا ${L.deep}). لو نجحت ٣ مهمات، <b>${L.asn}</b> يختار مين يغتال — لو أصاب ${L.cmd} يفوز ${TN2(av,"spy")}.</li>
+      <li><b>${L.bg}</b>: يعرف ${L.cmd}… وإذا فيه ${L.fcmd} يشوف الاثنين وما يدري مين الصح.</li>
+      <li><b>${L.fcmd}</b>: من ${TN2(av,"spy")}، يبان لـ${L.bg} كأنه ${L.cmd}.</li>
+      <li><b>${L.deep}</b>: من ${TN2(av,"spy")}، ما يعرفه ${L.cmd}.</li>
+      <li><b>${L.blind}</b>: من ${TN2(av,"spy")}، بس ما يعرف زملاءه ولا يعرفونه.</li>
+    </ul>
+    <h3>${av?"سيدة البحيرة":"بطاقة المحقق"}</h3><p>تبدأ مع اللاعب اللي قبل أول قائد. بعد المهمة ٢ و٣ و٤ صاحبها يفحص ولاء لاعب (ما فُحص قبل)، وتنتقل البطاقة له. يقدر يعلن النتيجة بالنقاش — أو يكذب.</p>
+    <h3>بطاقات المؤامرة</h3><p>كل جولة القائد يسحب بطاقة (٥–٦ لاعبين) أو ٢ (٧–٨) أو ٣ (٩–١٠) ويعطيها لغيره:</p><ul>
+      ${Object.keys(PLOT).map(k => `<li><b>${PLOT[k]}</b>: ${PLOT_DESC[k]}${["strong","noconf","eye","spot"].includes(k)?" (يحتفظ فيها لين يستخدمها — والكل يشوفها)":" (فورية)"}</li>`).join("")}
+    </ul>
+    <h3>نصايح</h3><ul><li>ركّز على مين وافق على الفرق اللي فشلت.</li><li>اكشف دورك على الشاشة بس لما محد يشوف جوالك.</li></ul>
+  </div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("input", e => {
+  if (e.target.id === "nameIn"){ ui.name = e.target.value; store.set("rs.name", ui.name); }
+  if (e.target.id === "codeIn"){ ui.joinCode = e.target.value.toUpperCase(); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.set){
+    if (ui.screen === "home" || !S){ ui.soloSettings[t.dataset.set] = t.checked; if (!ui.soloSettings.cmd){ ui.soloSettings.bg = false; ui.soloSettings.fcmd = false; } store.set("rs.solo", ui.soloSettings); render(); }
+    else if (isHost()) api("settings", {settings:{[t.dataset.set]: t.checked}});
+  }
+  if (t.dataset.deal !== undefined){ ui.deal[+t.dataset.deal] = t.value; render(); }
+});
+document.addEventListener("submit", async e => {
+  if (e.target.dataset.form === "chat"){
+    e.preventDefault();
+    const inp = document.getElementById("chatIn"); const text = inp.value.trim(); if (!text) return;
+    inp.value = ""; await api("chat", {text});
+  }
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act],[data-theme]"); if (!b || b.disabled) return;
+  if (b.dataset.theme){
+    if (ui.screen === "home" || !S){ ui.soloSettings.theme = b.dataset.theme; store.set("rs.solo", ui.soloSettings); render(); }
+    else if (isHost()) api("settings", {settings:{theme:b.dataset.theme}});
+    return;
+  }
+  const a = b.dataset.act; ui.err = "";
+  const res = r => { if (r && !r.ok){ ui.err = r.err || "صار خطأ"; render(); } };
+  switch(a){
+    case "tot": ui.total = Math.max(5, Math.min(10, ui.total + (+b.dataset.d))); render(); break;
+    case "rules": ui.rules = !ui.rules; render(); window.scrollTo(0,0); break;
+    case "role": ui.showRole = !ui.showRole; render(); break;
+    case "tab": ui.tab = b.dataset.t; render(); break;
+    case "solo": case "create": {
+      if (!String(ui.name).trim()){ ui.err = "اكتب اسمك أول"; render(); return; }
+      ui.busy = true; render();
+      const solo = a === "solo";
+      code = null;
+      const r = await api("create", solo ? {bots: ui.total - 1, solo:true, settings: ui.soloSettings} : {});
+      ui.busy = false;
+      if (!r.ok){ ui.err = r.err; render(); return; }
+      ui.showRole = false; connect(r.code); break;
+    }
+    case "join": case "rejoin": {
+      const c = (a === "rejoin" ? b.dataset.code : ui.joinCode).toUpperCase().replace(/[^A-Z]/g, "");
+      if (c.length !== 4){ ui.err = "الكود ٤ حروف إنجليزية"; render(); return; }
+      if (a === "join" && !String(ui.name).trim()){ ui.err = "اكتب اسمك أول"; render(); return; }
+      code = c; const r = await api("join");
+      if (!r.ok){ code = null; if (a==="rejoin") store.set("rs.last", null); ui.err = r.err; render(); return; }
+      ui.showRole = false; connect(c); break;
+    }
+    case "home": leaveRoom(); break;
+    case "share": {
+      const link = b.dataset.link;
+      if (navigator.share){ try{ await navigator.share({title:"المقاومة", text:"تعال العب معنا — كود الغرفة " + S.code, url: link}); }catch(err){} }
+      else { try{ await navigator.clipboard.writeText(link); b.textContent = "انسخ الرابط ✓"; }catch(err){ prompt("انسخ الرابط", link); } }
+      break;
+    }
+    case "addbot": res(await api("addbot")); break;
+    case "kick": res(await api("kick", {id:b.dataset.id})); break;
+    case "start": res(await api("start")); break;
+    case "again": ui.showRole = false; res(await api("again")); break;
+    case "lobby": res(await api("lobby")); break;
+    case "force": res(await api("force")); break;
+    case "tobot": res(await api("tobot", {id:b.dataset.id})); break;
+    case "sel": { const id = b.dataset.id; const need = S.g.sizes[S.g.mission];
+      if (ui.sel.includes(id)) ui.sel = ui.sel.filter(x => x !== id); else if (ui.sel.length < need) ui.sel.push(id); render(); break; }
+    case "pick": ui.pick = ui.pick === b.dataset.id ? null : b.dataset.id; render(); break;
+    case "propose": res(await api("propose", {team: ui.sel})); break;
+    case "vote": res(await api("vote", {yes: b.dataset.v === "1"})); break;
+    case "mission": res(await api("mission", {card: b.dataset.c})); break;
+    case "deal": res(await api("deal", {to: ui.deal})); break;
+    case "plotact": { const a2 = S.g.plot.act; let card;
+      if (a2.card === "take"){ const h = S.g.plot.hands[ui.pick]||[]; card = h[0]; }
+      res(await api("plotact", {target: ui.pick, card})); break; }
+    case "win": res(await api("window", {use: b.dataset.u === "1", target: ui.pick})); break;
+    case "lady": res(await api("lady", {target: ui.pick})); break;
+    case "assassin": res(await api("assassin", {target: ui.pick})); break;
+  }
+});
+
+/* ---------- boot ---------- */
+(async function boot(){
+  const c = ui.joinCode;
+  if (c && c.length === 4 && ui.name){ code = c; const r = await api("join"); if (r.ok){ connect(c); return; } code = null; ui.err = r.err; }
+  render();
+})();
+</script>
+</body>
+</html>
