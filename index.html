@@ -87,6 +87,11 @@ input,select{font:inherit;color:var(--ink);background:var(--card2);border:1.5px 
 .big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .big2 button{min-height:64px;font-size:19px}
 button.pc{min-height:0;border:0;cursor:pointer;font-family:inherit}
+.tip{background:#1B2530;border-inline-start:3px solid var(--gold);border-radius:12px;padding:10px 12px;margin:-4px 0 12px;font-size:14px;color:#D5DEE5}
+.tip b{color:var(--gold)}
+.tip-x{display:block;background:transparent;color:var(--muted);min-height:0;padding:4px 0 0;font-size:12px;font-weight:500;text-decoration:underline}
+.hrow{border-top:1px solid var(--line);padding:10px 0}
+.modal.spy{border-color:var(--spy)} .modal.res{border-color:var(--res)}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px;z-index:50}
 .modal{background:var(--card);border:2px solid #6E5BB8;border-radius:18px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .modal .kind{font-size:13px;color:#C8B6FF;font-weight:700}
@@ -126,6 +131,7 @@ const params = new URLSearchParams(location.search);
 const ui = { screen:"home", name: store.get("rs.name") || "", total: 7, joinCode: (params.get("r") || "").toUpperCase(), err:"", busy:false,
   sel:[], deal:[], pick:null, showRole:false, tab:"chat", rules:false, lastKey:"", soloSettings: store.get("rs.solo") || {theme:"res",cmd:true,bg:true,fcmd:true,deep:false,blind:false,lady:true,plot:false} };
 let S = null, code = null, es = null, connected = false;
+ui.opts = Object.assign({rolePop:true, tips:true, history:true}, store.get("rs.opts") || {});
 
 /* ---------- sound (synthesised with Web Audio, no files) ---------- */
 const SND = (() => {
@@ -292,6 +298,8 @@ function connect(c){
     S = st;
     soundsFor(prev, st);
     cardPopup(prev, st);
+    const fresh = st.status === "play" && st.g && !st.g.results.length && !(st.g.votesLog||[]).length && st.g.mission === 0 && (!prev || prev.status !== "play");
+    if (fresh){ ui.showRole = false; if (ui.opts.rolePop) rolePopup(); }
     if (pk !== nk){ ui.sel = []; ui.deal = []; ui.pick = null; if (needsMe()) buzz(); }
     ui.screen = S.status === "lobby" ? "lobby" : "game";
     render();
@@ -341,7 +349,7 @@ function render(){
   else if (ui.screen === "home" || !S) h = homeView();
   else if (S.status === "lobby") h = lobbyView();
   else h = gameView();
-  if (ui.modal) h += `<div class="modal-bg" data-act="closemodal"><div class="modal" role="dialog" aria-modal="true"><div class="kind">${esc(ui.modal.kind)}</div><h3>${esc(ui.modal.title)}</h3>${ui.modal.body}<button style="width:100%" data-act="closemodal">فهمت</button></div></div>`;
+  if (ui.modal) h += `<div class="modal-bg" data-act="closemodal"><div class="modal ${ui.modal.cls||""}" role="dialog" aria-modal="true"><div class="kind">${esc(ui.modal.kind)}</div><h3>${esc(ui.modal.title)}</h3>${ui.modal.body}<button style="width:100%" data-act="closemodal">فهمت</button></div></div>`;
   $app.innerHTML = h;
   const ci = document.getElementById("chatIn");
   if (ci){ ci.value = chatVal; if (focusChat){ ci.focus(); } }
@@ -371,9 +379,13 @@ function homeView(){
     <div class="row"><input id="codeIn" maxlength="4" placeholder="كود الغرفة" value="${esc(ui.joinCode)}" style="text-transform:uppercase;direction:ltr;text-align:center;letter-spacing:4px"><button class="ghost" data-act="join" style="flex:none">ادخل</button></div>
     ${last ? `<button class="ghost" data-act="rejoin" data-code="${esc(last)}">ارجع لغرفتك الأخيرة (${esc(last)})</button>` : ""}
   </div>
-  <div class="row"><button class="ghost" data-act="rules">طريقة اللعب والإضافات</button><button class="ghost" style="flex:none" data-act="sound">${SND.on?"🔊 الصوت شغّال":"🔇 الصوت مطفي"}</button></div>`;
+  <div class="row"><button class="ghost" data-act="rules">طريقة اللعب والإضافات</button><button class="ghost" style="flex:none" data-act="opts">⚙ الخيارات</button></div>`;
 }
 
+function cmdQ(){ return S && S.settings.fcmd ? rn("cmd") + " أو " + rn("fcmd") : rn("cmd"); }
+function knText(w){ return w==="spy" ? spyWord() : w==="res" ? resWord() : cmdQ(); }
+function knTag(w){ return `<span class="tag ${w==="spy"?"spy":w==="res"?"res":"gold"}">${knText(w)}</span>`; }
+function optsBtn(){ return `<button class="ghost small" data-act="opts" aria-label="الخيارات" title="الخيارات" style="min-width:42px">⚙</button>`; }
 function soundBtn(){ return `<button class="ghost small" data-act="sound" aria-label="${SND.on?"اكتم الصوت":"شغّل الصوت"}" title="${SND.on?"اكتم الصوت":"شغّل الصوت"}" style="min-width:42px">${SND.on?"🔊":"🔇"}</button>`; }
 function settingsBlock(st, editable, n){
   const dis = editable ? "" : "disabled";
@@ -443,7 +455,7 @@ function lobbyView(){
   const link = location.origin + location.pathname + "?r=" + S.code;
   const n = S.players.length;
   return `
-  <div class="top"><button class="ghost small" data-act="home">خروج</button><h2>غرفة الانتظار</h2><span class="row" style="flex:none;gap:6px">${soundBtn()}<button class="ghost small" data-act="rules">القواعد</button></span></div>
+  <div class="top"><button class="ghost small" data-act="home">خروج</button><h2>غرفة الانتظار</h2><span class="row" style="flex:none;gap:6px">${optsBtn()}<button class="ghost small" data-act="rules">القواعد</button></span></div>
   ${ui.err ? `<div class="err">${esc(ui.err)}</div>` : ""}
   <div class="card stack" style="text-align:center">
     <span class="lbl">كود الغرفة</span><div class="code">${esc(S.code)}</div>
@@ -468,14 +480,16 @@ function gameView(){
   const g = S.g, mp = meP();
   const over = S.status === "over";
   return `
-  <div class="top"><button class="ghost small" data-act="home">خروج</button><h2>${th()==="avalon"?"أفالون":"المقاومة"} · ${esc(S.code)}</h2><span class="row" style="flex:none;gap:6px">${soundBtn()}<button class="ghost small" data-act="rules">القواعد</button></span></div>
+  <div class="top"><button class="ghost small" data-act="home">خروج</button><h2>${th()==="avalon"?"أفالون":"المقاومة"} · ${esc(S.code)}</h2><span class="row" style="flex:none;gap:6px">${optsBtn()}<button class="ghost small" data-act="rules">القواعد</button></span></div>
   ${ui.err ? `<div class="err">${esc(ui.err)}</div>` : ""}
   ${trackView()}
   ${over ? overView() : ""}
   ${!over ? roleView(mp) : ""}
   ${!over ? actionView() : ""}
+  ${!over && ui.opts.tips ? tipView() : ""}
   ${lastView()}
   ${playersView()}
+  ${ui.opts.history ? historyView() : ""}
   ${!over && isHost() ? hostTools() : ""}
   ${chatBlock()}`;
 }
@@ -493,13 +507,12 @@ function roleView(mp){
   const g = S.g;
   if (!ui.showRole) return `<div class="role"><div class="row" style="justify-content:space-between"><span class="muted" style="flex:1">دورك مخفي — اكشفه لما محد يشوف شاشتك</span><button class="hide-btn" style="flex:none" data-act="role">اعرض دوري</button></div></div>`;
   const kn = (g.kn||[]);
-  const tag = w => w==="spy" ? `<span class="tag spy">${spyWord()}</span>` : w==="res" ? `<span class="tag res">${resWord()}</span>` : `<span class="tag gold">${rn("cmd")}؟</span>`;
   const src = s => ({role:"من دورك", plot:"مؤامرة", lady:ladyName(), eye:"عين عليك", spot:"تحت الأضواء"}[s] || "");
   const seen = (g.seen||[]).map(x => `<span class="tag ${x.card==="F"?"spy":"ok"}">شفت بطاقة ${N(x.id)} (م${x.mission+1}): ${x.card==="F"?"فشل":"نجاح"}</span>`).join("");
   return `<div class="role ${mp.spy?"spy":"res"}">
     <div class="row" style="justify-content:space-between"><div style="flex:1"><span class="lbl">دورك</span><h3>${rn(mp.role)}</h3></div><button class="hide-btn" style="flex:none" data-act="role">أخفِ</button></div>
     <div class="small" style="margin-top:6px">${roleDesc(mp.role)}</div>
-    ${kn.length || seen ? `<span class="lbl" style="margin-top:10px">اللي تعرفه</span><div class="kn">${kn.map(e => `<span class="tag ${e.what==="spy"?"spy":e.what==="res"?"res":"gold"}" title="${src(e.src)}">${N(e.id)} · ${e.what==="spy"?spyWord():e.what==="res"?resWord():rn("cmd")+"؟"}${e.src!=="role"?" <small>("+src(e.src)+")</small>":""}</span>`).join("")}${seen}</div>` : ""}
+    ${kn.length || seen ? `<span class="lbl" style="margin-top:10px">اللي تعرفه</span><div class="kn">${kn.map(e => `<span class="tag ${e.what==="spy"?"spy":e.what==="res"?"res":"gold"}" title="${src(e.src)}">${N(e.id)} · ${knText(e.what)}${e.src!=="role"?" <small>("+src(e.src)+")</small>":""}</span>`).join("")}${seen}</div>` : ""}
   </div>`;
 }
 
@@ -582,6 +595,67 @@ function actionView(){
   return "";
 }
 
+/* 3. tips for each phase */
+function tipView(){
+  const g = S.g, mp = meP(); if (!g || !mp) return "";
+  const evil = mp.spy, amL = g.leader === me, onT = g.team.includes(me);
+  const L = RN[th()];
+  let t = "";
+  switch(g.phase){
+    case "propose": t = amL ? (evil ? "حط نفسك أو زميل لك عشان تقدرون تفشلونها، بس لا تحط زملاءك كلهم فينكشفون." : "اختر نفسك (لأنك متأكد منك) وناس ما كانوا في مهمات فاشلة.")
+      : "فكّر من الحين: لو القائد اختار ناس مشكوك فيهم، ارفض. وناقشوا في الشات قبل التصويت."; break;
+    case "vote": t = evil ? "وافق على الفرق اللي فيها زملاءك، بس لا توافق على كل شي عشان ما تنكشف."
+      : (g.track >= 3 ? "انتبه: الرفض الخامس ورا بعض يعطي الفوز للأشرار، فلا ترفض إلا إذا متأكد." : "وافق إذا تثق بكل اللي في الفريق، وارفض لو فيه أحد كان في مهمة فاشلة.");
+      if (mp.role === "cmd") t += " وأنت " + L.cmd + ": ساعد بتصويتك بس لا تكون واضح، لأن " + L.asn + " يراقبك."; break;
+    case "mission": t = onT ? (evil ? "بطاقة فشل وحدة تفشّل المهمة، بس تفضح إن فيه شرير بالفريق. أحياناً النجاح بالبداية يكسبك ثقة." : "المقاومة دايماً تلعب نجاح.")
+      : "بعد النتيجة: لو فشلت، واحد على الأقل من الفريق شرير. وتذكّر مين وافق عليه."; break;
+    case "deal": t = amL ? "البطاقات اللي تكشف معلومات أعطها لناس تثق فيهم، و«لا ثقة» لا تعطيها لأحد تشك فيه." : "شوف لمن يعطي القائد البطاقات — هذا يدل على مين يثق فيه."; break;
+    case "plotAct": t = "اضغط على أي بطاقة مؤامرة عشان تشوف شرحها."; break;
+    case "window": t = "بطاقات المؤامرة المحتفظ فيها تنستخدم مرة وحدة، فاختار الوقت الصح."; break;
+    case "lady": t = g.lady.holder === me ? "افحص أكثر واحد تشك فيه. بعدها تقدر تعلن النتيجة بالشات أو تخبيها — والأشرار ممكن يكذبون." : "اللي معه " + ladyName() + " ممكن يكذب لو كان شرير، فقارن كلامه بالتصويت."; break;
+    case "assassin": t = mp.role === "asn" ? "دوّر على اللي كان يرفض الفرق اللي فيها أشرار بدون ما يتكلم كثير — غالباً هو " + L.cmd + "." : (evil ? "ساعد " + L.asn + " بالشات: مين كان يعرف أكثر من اللازم؟" : "لا تفضح " + L.cmd + " بكلامك! حاولوا تضيّعون " + L.asn + "."); break;
+  }
+  if (!t) return "";
+  return `<div class="tip"><b>💡 تلميح:</b> ${t}<button class="tip-x" data-act="tipsoff" aria-label="اقفل التلميحات">اقفل التلميحات</button></div>`;
+}
+
+/* 5. full vote history */
+function historyView(){
+  const g = S.g, log = g.votesLog || [];
+  if (!log.length) return "";
+  const open = ui.histOpen;
+  const rows = log.slice().reverse().map(v => {
+    const yes = S.players.filter(p => v.votes[p.id]), no = S.players.filter(p => v.votes[p.id] === false);
+    const res = v.approved && !v.cancelled ? g.results[v.mission] : null;
+    const status = v.cancelled ? `<span class="tag">انلغى</span>` : !v.approved ? `<span class="tag">انرفض</span>`
+      : res ? (res.ok ? `<span class="tag ok">نجحت${res.fails?" ("+res.fails+" فشل)":""}</span>` : `<span class="tag spy">فشلت (${res.fails} فشل)</span>`) : `<span class="tag gold">بالمهمة</span>`;
+    return `<div class="hrow"><div class="row" style="justify-content:space-between"><b style="flex:1">م${v.mission+1} · محاولة ${v.track} · القائد ${N(v.leader)}</b><span style="flex:none">${status}</span></div>
+      <div class="res-list">${v.team.map(id => `<span class="tag gold">${N(id)}</span>`).join("")}</div>
+      <div class="small" style="margin-top:4px"><span style="color:var(--ok)">✓ ${yes.map(p=>esc(p.name)).join("، ")||"—"}</span><br><span style="color:var(--spy)">✕ ${no.map(p=>esc(p.name)).join("، ")||"—"}</span></div></div>`;
+  }).join("");
+  return `<div class="card"><button class="ghost" style="width:100%;display:flex;justify-content:space-between" data-act="hist"><span>سجل التصويت (${log.length})</span><span>${open?"▲":"▼"}</span></button>
+    ${open ? `<div style="margin-top:8px">${rows}</div>` : ""}</div>`;
+}
+
+/* 2. role popup at game start */
+function rolePopup(){
+  const mp = meP(); if (!mp || !mp.role) return;
+  const kn = (S.g.kn||[]);
+  const list = kn.length ? `<div class="kn" style="margin-bottom:12px">${kn.map(e => `<span class="tag ${e.what==="spy"?"spy":e.what==="res"?"res":"gold"}">${N(e.id)} · ${knText(e.what)}</span>`).join("")}</div>`
+    : `<p class="muted small">ما تعرف أحد — راقب التصويت والمهمات.</p>`;
+  ui.modal = { kind: "دورك (لا تخلّي أحد يشوف شاشتك)", title: rn(mp.role), cls: mp.spy ? "spy" : "res",
+    body: `<p><b style="color:${mp.spy?"var(--spy)":"var(--res)"}">فريقك: ${TN(mp.spy?"spy":"res")}</b></p><p>${roleDesc(mp.role)}</p>${kn.length?'<span class="lbl">اللي تعرفه</span>':""}${list}` };
+}
+function optsModal(){
+  const o = ui.opts;
+  const row = (k, t, d) => `<label class="toggle"><input type="checkbox" data-opt="${k}" ${o[k]?"checked":""}><span><b>${t}</b><span class="muted small">${d}</span></span></label>`;
+  ui.modal = { kind: "إعداداتك (تخصك أنت بس)", title: "الخيارات", body:
+    `<label class="toggle"><input type="checkbox" data-opt="sound" ${SND.on?"checked":""}><span><b>الأصوات</b><span class="muted small">أصوات التنبيه والنتائج.</span></span></label>` +
+    row("rolePop", "نافذة دورك أول اللعبة", "تشرح لك دورك ومين تعرف أول ما تبدأ اللعبة.") +
+    row("tips", "التلميحات", "نصيحة قصيرة في كل مرحلة عن وش تسوي.") +
+    row("history", "سجل التصويت", "كل الفرق اللي انقترحت ومين وافق ورفض من البداية.") };
+}
+
 function lastView(){
   const g = S.g; let h = "";
   const lm = g.lastMission;
@@ -606,13 +680,13 @@ function playersView(){
   return `<div class="card"><h3 style="margin-bottom:4px">اللاعبين</h3><ul class="plist">${S.players.map(p => {
     const t = [];
     if (g.leader === p.id && !over) t.push('<span class="tag gold">★ القائد</span>');
-    if (g.lady && g.lady.holder === p.id) t.push(`<span class="tag gold">${th()==="avalon"?"السيدة":"المحقق"}</span>`);
+    if (g.lady && g.lady.holder === p.id) t.push(`<span class="tag gold">${ladyName()}</span>`);
     if (g.team.includes(p.id) && !over && ["vote","mission","window"].includes(g.phase)) t.push('<span class="tag">بالفريق</span>');
     if (g.phase === "vote" && g.voted.includes(p.id)) t.push('<span class="tag ok">صوّت</span>');
     if (g.plot) (g.plot.hands[p.id]||[]).forEach(c => t.push(`<button class="pc" data-act="pcinfo" data-c="${c}">${PLOT[c]}</button>`));
     if (over) t.push(`<span class="tag ${p.spy?"spy":"res"}">${rn(p.role)}</span>`);
     else if (p.spy && p.id !== me && g.phase === "assassin") t.push(`<span class="tag spy">${p.role==="asn"?rn("asn"):spyWord()}</span>`);
-    else if (ui.showRole && p.id !== me){ const k = know(p.id); if (k) t.push(k==="spy"?`<span class="tag spy">${spyWord()}</span>`:k==="res"?`<span class="tag res">${resWord()}</span>`:`<span class="tag gold">${rn("cmd")}؟</span>`); }
+    else if (ui.showRole && p.id !== me){ const k = know(p.id); if (k) t.push(knTag(k)); }
     return `<li><span class="dot ${p.online?"on":""}"></span><span class="nm">${esc(p.name)}${p.id===me?" (أنت)":""}</span><span class="tags">${t.join("")}</span></li>`;
   }).join("")}</ul></div>`;
 }
@@ -687,6 +761,12 @@ document.addEventListener("change", e => {
     if (ui.screen === "home" || !S){ ui.soloSettings[t.dataset.set] = t.checked; if (!ui.soloSettings.cmd){ ui.soloSettings.bg = false; ui.soloSettings.fcmd = false; } store.set("rs.solo", ui.soloSettings); render(); }
     else if (isHost()) api("settings", {settings:{[t.dataset.set]: t.checked}});
   }
+  if (t.dataset.opt){
+    const k = t.dataset.opt;
+    if (k === "sound"){ if (SND.on !== t.checked) SND.toggle(); }
+    else { ui.opts[k] = t.checked; store.set("rs.opts", ui.opts); }
+    optsModal(); render(); return;
+  }
   if (t.dataset.deal !== undefined){ ui.deal[+t.dataset.deal] = t.value; render(); }
 });
 document.addEventListener("submit", async e => {
@@ -713,6 +793,9 @@ document.addEventListener("click", async e => {
   const res = r => { if (r && !r.ok){ ui.err = r.err || "صار خطأ"; render(); } };
   switch(a){
     case "sound": SND.toggle(); render(); break;
+    case "opts": optsModal(); render(); break;
+    case "hist": ui.histOpen = !ui.histOpen; render(); break;
+    case "tipsoff": ui.opts.tips = false; store.set("rs.opts", ui.opts); render(); break;
     case "pcinfo": { const c = b.dataset.c; ui.modal = {kind:"بطاقة مؤامرة", title:PLOT[c], body:`<p>${PLOT_WHEN[c]}</p>`}; render(); break; }
     case "closemodal": if (e.target === b || b.tagName === "BUTTON"){ ui.modal = null; render(); } break;
     case "rec": {

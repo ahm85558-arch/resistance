@@ -373,7 +373,7 @@ function view(R, pid, online) {
     n: g.n, leader: leaderId(R), mission: g.mission, sizes: SIZES[g.n], twoFailAt: g.n >= 7 ? 3 : -1,
     results: g.results.map(r => ({ ok: r.ok, fails: r.fails, team: r.team, leader: r.leader })), track: g.track, phase: g.phase,
     team: g.team, voted: Object.keys(g.votes), myVote: g.votes[pid], mcount: Object.keys(g.mcards).length, myCard: g.mcards[pid] || null,
-    lastVote: g.lastVote, votesLog: g.votesLog.slice(-12), lastMission: g.lastMission, spotlight: g.spotlight,
+    lastVote: g.lastVote, votesLog: g.votesLog.slice(-40), lastMission: g.lastMission, spotlight: g.spotlight,
     kn: (g.kn[pid] || []).slice(), winner: g.winner, reason: g.reason, assassinPick: g.assassinPick,
     lady: g.lady ? { holder: g.lady.holder, used: g.lady.used, last: g.lady.last } : null,
     window: g.window ? { kind: g.window.kind, elig: g.window.elig, decided: Object.keys(g.window.dec), mine: g.window.dec[pid] || null } : null,
