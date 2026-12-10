@@ -15,7 +15,7 @@ const cleanName = s => String(s || "").replace(/[<>]/g, "").trim().slice(0, 16) 
 function newRoom(code, hostId) {
   return {
     code, hostId, status: "lobby", ver: 0, log: [], chat: [], g: null,
-    settings: { theme: "res", cmd: true, bg: false, fcmd: false, deep: false, blind: false, lady: false, plot: false },
+    settings: { theme: "res", bot: "normal", cmd: true, bg: false, fcmd: false, deep: false, blind: false, lady: false, plot: false },
     players: []
   };
 }
@@ -447,10 +447,19 @@ function knownSpies(R, bot) {
   (R.g.kn[bot.id] || []).forEach(e => { if (e.what === "spy") s.add(e.id); });
   return s;
 }
+const lvl = R => R.settings.bot || "normal";
 function botPropose(R, bot) {
   const g = R.g, k = need(R);
   const ids = R.players.map(p => p.id);
   let team;
+  if (lvl(R) === "easy") {
+    const rest = shuffle(ids.filter(id => id !== bot.id));
+    return propose(R, bot.id, [bot.id].concat(rest).slice(0, k));
+  }
+  if (lvl(R) === "normal" && !bot.spy) {
+    const sc = scoreFor(R, bot);
+    return propose(R, bot.id, ids.slice().sort((a, b) => sc[a] - sc[b]).slice(0, k));
+  }
   if (bot.spy) {
     const sp = knownSpies(R, bot);
     const ps = publicSusp(R);
@@ -470,6 +479,18 @@ function botPropose(R, bot) {
 function botVote(R, bot) {
   const g = R.g;
   if (leaderId(R) === bot.id) return vote(R, bot.id, true);
+  if (lvl(R) === "easy") {
+    if (!bot.spy && g.team.some(id => knowOf(R, bot.id, id) === "spy")) return vote(R, bot.id, Math.random() < 0.3);
+    return vote(R, bot.id, g.track >= 4 ? !bot.spy || Math.random() < 0.5 : Math.random() < 0.65);
+  }
+  if (lvl(R) === "normal" && !bot.spy) {
+    if (g.track >= 4) return vote(R, bot.id, true);
+    const sc = scoreFor(R, bot);
+    const worst = Math.max(...g.team.filter(id => id !== bot.id).map(id => sc[id]));
+    if (worst >= 50) return vote(R, bot.id, false);
+    if (g.mission === 0 && g.track < 2) return vote(R, bot.id, Math.random() < 0.75);
+    return vote(R, bot.id, worst < (g.team.includes(bot.id) ? 1.2 : 0.7) || (g.track >= 3 && worst < 2.5));
+  }
   if (bot.spy) {
     if (g.track >= 4) return vote(R, bot.id, false);
     const sp = knownSpies(R, bot);
@@ -489,6 +510,7 @@ function botVote(R, bot) {
 function botMission(R, bot) {
   const g = R.g;
   if (!bot.spy) return playMission(R, bot.id, "S");
+  if (lvl(R) === "easy") return playMission(R, bot.id, "F");
   const losses = g.results.filter(r => !r.ok).length;
   const needF = twoFail(R) ? 2 : 1;
   const sp = knownSpies(R, bot);
@@ -498,11 +520,12 @@ function botMission(R, bot) {
   const failers = mine.sort((a, b) => idx(R, a) - idx(R, b)).slice(0, needF);
   if (!failers.includes(bot.id)) return playMission(R, bot.id, "S");
   if (losses >= 2) return playMission(R, bot.id, "F");
-  if (g.mission === 0 && Math.random() < 0.35) return playMission(R, bot.id, "S");
+  if (g.mission === 0 && Math.random() < (lvl(R) === "hard" ? 0.35 : 0.1)) return playMission(R, bot.id, "S");
   return playMission(R, bot.id, "F");
 }
 function botWindow(R, bot) {
   const g = R.g, w = g.window;
+  if (lvl(R) === "easy") { const t = g.team[rand(g.team.length)]; return decideWindow(R, bot.id, Math.random() < 0.3, t); }
   const sp = bot.spy ? knownSpies(R, bot) : null;
   const sc = scoreFor(R, bot);
   if (w.kind === "strong") {
@@ -566,6 +589,7 @@ function botPlotAct(R, bot) {
 function botLady(R, bot) {
   const g = R.g;
   const cand = R.players.filter(p => p.id !== bot.id && !g.lady.used.includes(p.id)).map(p => p.id);
+  if (lvl(R) === "easy") return ladyPick(R, bot.id, cand[rand(cand.length)]);
   const sc = scoreFor(R, bot);
   const unk = cand.filter(id => Math.abs(sc[id]) < 90);
   const pool = unk.length ? unk : cand;
@@ -577,6 +601,7 @@ function botLady(R, bot) {
 function botAssassin(R, bot) {
   const g = R.g;
   const cand = R.players.filter(p => !p.spy);
+  if (lvl(R) === "easy") return assassinate(R, bot.id, cand[rand(cand.length)].id);
   const sc = {};
   cand.forEach(p => (sc[p.id] = Math.random() * 0.5));
   g.votesLog.forEach(v => {

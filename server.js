@@ -101,6 +101,7 @@ function handle(m) {
 function applySettings(R, s) {
   const st = R.settings;
   if (s.theme === "res" || s.theme === "avalon") st.theme = s.theme;
+  if (["easy", "normal", "hard"].includes(s.bot)) st.bot = s.bot;
   ["cmd", "bg", "fcmd", "deep", "blind", "lady", "plot"].forEach(k => { if (typeof s[k] === "boolean") st[k] = s[k]; });
   if (!st.cmd) { st.bg = false; st.fcmd = false; }
 }

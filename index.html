@@ -268,6 +268,11 @@ function settingsBlock(st, editable, n){
     <div class="seg"><button class="${!av?"on":""}" data-theme="res" ${dis}>المقاومة</button><button class="${av?"on":""}" data-theme="avalon" ${dis}>أفالون</button></div>
   </div>
   <div>
+    <span class="lbl" style="margin-top:8px">مستوى البوتات</span>
+    <div class="seg">${[["easy","سهل"],["normal","متوسط"],["hard","ذكي"]].map(([k,t]) => `<button class="${(st.bot||"normal")===k?"on":""}" data-bot="${k}" ${dis}>${t}</button>`).join("")}</div>
+    <div class="note">${{easy:"البوتات تلعب عشوائي تقريباً والجواسيس يفضحون أنفسهم.",normal:"البوتات تشك وتصوّت بمنطق بسيط.",hard:"البوتات تحسب الاحتمالات وتتذكر كل مهمة، والجواسيس يتخفّون."}[st.bot||"normal"]}</div>
+  </div>
+  <div>
     <span class="lbl" style="margin-top:8px">الأدوار الخاصة</span>
     ${t("cmd", L.cmd+" + "+L.asn, "واحد من "+TN2(av,"res")+" يعرف "+TN2(av,"spy")+"، والقاتل يحاول يكتشفه بالنهاية.")}
     ${t("bg", L.bg, "يعرف مين "+L.cmd+".", st.cmd?"":"disabled")}
@@ -536,7 +541,12 @@ document.addEventListener("submit", async e => {
   }
 });
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-act],[data-theme]"); if (!b || b.disabled) return;
+  const b = e.target.closest("[data-act],[data-theme],[data-bot]"); if (!b || b.disabled) return;
+  if (b.dataset.bot){
+    if (ui.screen === "home" || !S){ ui.soloSettings.bot = b.dataset.bot; store.set("rs.solo", ui.soloSettings); render(); }
+    else if (isHost()) api("settings", {settings:{bot:b.dataset.bot}});
+    return;
+  }
   if (b.dataset.theme){
     if (ui.screen === "home" || !S){ ui.soloSettings.theme = b.dataset.theme; store.set("rs.solo", ui.soloSettings); render(); }
     else if (isHost()) api("settings", {settings:{theme:b.dataset.theme}});
